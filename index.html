@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCNA Script Defteri</title>
+<meta name="claude:search" content="Cisco IOS CLI ve terminal komut scriptleri için konu bazlı bir defter. Her sayfa ayrı bir konu; scriptler satır numaralı bir editörde yazılır, satır satır kopyalanır, TXT olarak içe ve dışa aktarılır. Sol tarafta arama ve konu filtreli sayfa listesi, sağda koyu kod alanı olan bir laboratuvar defteri görünümünde.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1820">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Script Defteri">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, işe odaklı bir laboratuvar defteri
+   IDEA: rack'teki konsol kablosu ile spiralli lab defteri arası: sayfalar solda, konsol ekranı sağda
+   PICTURE: çalışan editörün kendisi; satır numaralı koyu konsol alanı
+   COLOUR and TYPE: kağıt beyazı + konsol lacivert-gri, ethernet mavisi vurgu, sarı prompt; IBM Plex Sans + JetBrains Mono
+   LAYOUT: üst çubuk, solda sayfa listesi, sağda editör; 760px altında liste ve sayfa ayrı ekran */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f2,#101418);--panel:light-dark(#ffffff,#171c22);--ink:light-dark(#16202a,#e6ebef);--mute:light-dark(#5b6873,#97a3ad);--line:light-dark(#dde1dc,#26303a);--acc:light-dark(#0a62c9,#5aa7ff);--accbg:light-dark(#e6f0fb,#14273d);--con:#0f1820;--conink:#dce6ee;--prompt:#f2c84b;--cmt:#7d8f9c;--kw:#7cc4ff;--danger:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:12px;padding:10px max(2vw,12px);border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand h1{font-size:20px;line-height:1.1;margin:0;font-weight:700}
+.brand small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.port{width:34px;height:28px;border-radius:5px;background:var(--con);position:relative;flex:none}
+.port::before{content:"";position:absolute;left:7px;right:7px;top:7px;bottom:5px;background:#26323d;clip-path:polygon(0 0,100% 0,100% 70%,75% 70%,75% 100%,25% 100%,25% 70%,0 70%)}
+.port::after{content:"";position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;background:#3ddc84}
+.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:15px}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--danger)}
+.btn svg{width:18px;height:18px;flex:none}
+.sync{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:#b8c0c6;display:inline-block}
+.sync.ok i{background:#2fb36d}.sync.warn i{background:#e0a100}
+</style>
+<header class="top">
+  <div class="brand"><span class="port" aria-hidden="true"></span><div><h1>Script Defteri</h1><small>CCNA CLI ve terminal komutları</small></div></div>
+  <span class="sync" id="sync"><i></i><span>Bu cihazda</span></span>
+  <button class="btn" id="bImport" aria-label="TXT içe aktar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg><span class="lbl">İçe aktar</span></button>
+  <button class="btn" id="bExportAll" aria-label="Tüm sayfaları TXT olarak dışa aktar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0L8 7m4-4l4 4M4 17v3h16v-3"/></svg><span class="lbl">Tümünü dışa aktar</span></button>
+  <input type="file" id="file" accept=".txt,text/plain" multiple hidden>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);height:calc(100vh - 66px);height:calc(100dvh - 66px)}
+.side{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+.side .tools{padding:12px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.search{width:100%;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:transparent;font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.list{list-style:none;margin:0;padding:6px;overflow-y:auto;flex:1}
+.list button{width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;border-radius:8px;display:grid;gap:2px;min-height:52px}
+.list button:hover{background:var(--bg)}
+.list button[aria-current=true]{background:var(--accbg)}
+.list b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list span{font-size:13px;color:var(--mute);display:flex;gap:8px}
+.list .tag{color:var(--acc)}
+.group{font-size:13px;color:var(--mute);padding:12px 12px 4px;font-weight:600}
+.side .foot{padding:12px;border-top:1px solid var(--line)}
+.side .foot .btn{width:100%;justify-content:center}
+.empty{padding:24px 16px;color:var(--mute);font-size:15px}
+</style>
+<div class="app" id="app">
+<aside class="side" id="side">
+  <div class="tools">
+    <input class="search" id="q" type="search" placeholder="Sayfalarda ve komutlarda ara" aria-label="Ara">
+    <div class="chips" id="chips"></div>
+  </div>
+  <ul class="list" id="list"></ul>
+  <div class="foot"><button class="btn pri" id="bNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Yeni sayfa</button></div>
+</aside>
+
+<style>
+.main{display:flex;flex-direction:column;overflow:hidden}
+.head{padding:14px clamp(12px,2vw,24px) 10px;display:grid;gap:10px}
+.row1{display:flex;gap:10px;align-items:center}
+.back{display:none}
+.title{flex:1;font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.15;border:1px solid transparent;border-radius:8px;padding:4px 8px;margin-left:-8px;background:transparent}
+.title:hover,.title:focus{border-color:var(--line);background:var(--panel)}
+.row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sel{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 10px;font-size:15px}
+.meta{font-size:13px;color:var(--mute);margin-left:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);min-height:42px;padding:0 14px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bar{display:flex;gap:6px;flex-wrap:wrap;padding:0 clamp(12px,2vw,24px) 10px}
+</style>
+<main class="main" id="main">
+  <div class="head">
+    <div class="row1">
+      <button class="btn ghost back" id="bBack" aria-label="Sayfalara dön"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <input class="title" id="title" aria-label="Sayfa başlığı" placeholder="Sayfa başlığı">
+    </div>
+    <div class="row2">
+      <select class="sel" id="topic" aria-label="Konu"></select>
+      <div class="seg" role="group" aria-label="Görünüm"><button id="mEdit" aria-pressed="true">Düzenle</button><button id="mRead" aria-pressed="false">Oku ve kopyala</button></div>
+      <span class="meta" id="meta"></span>
+    </div>
+  </div>
+  <div class="bar">
+    <button class="btn" id="bCopyCmd" title="Yorum ve boş satırlar olmadan, cihaza yapıştırmak için"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l6-5-6-5M12 19h8"/></svg>Komutları kopyala</button>
+    <button class="btn" id="bCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg>Tümünü kopyala</button>
+    <button class="btn" id="bTxt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>TXT indir</button>
+    <button class="btn" id="bShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Paylaş</button>
+    <button class="btn danger" id="bDel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Sil</button>
+  </div>
+
+<style>
+.console{flex:1;margin:0 clamp(12px,2vw,24px) clamp(12px,2vw,20px);border-radius:12px;background:var(--con);color:var(--conink);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1px 0 #ffffff10 inset,0 10px 30px -18px #0008}
+.cbar{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:13px;color:var(--cmt);border-bottom:1px solid #ffffff12}
+.cbar i{width:9px;height:9px;border-radius:50%;background:#2e3b47}
+.cbar i:first-child{background:#3ddc84}
+.cbar span{margin-left:6px}
+.ed{flex:1;display:flex;overflow:hidden;position:relative;font:14.5px/1.6 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.gut{margin:0;padding:14px 10px 14px 14px;color:#4d5f6d;text-align:right;user-select:none;overflow:hidden;white-space:pre;flex:none}
+.ta{flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--conink);padding:14px 14px 14px 6px;white-space:pre;overflow:auto;font:inherit;tab-size:2;caret-color:var(--prompt)}
+.ta::placeholder{color:#55687a}
+.rd{flex:1;overflow:auto;padding:10px 0;display:none}
+.ln{display:flex;gap:12px;padding:1px 14px;cursor:pointer;white-space:pre;border-left:3px solid transparent}
+.ln:hover{background:#ffffff0c;border-left-color:var(--prompt)}
+.ln .n{color:#4d5f6d;min-width:2.4ch;text-align:right;user-select:none;flex:none}
+.ln.c{color:var(--cmt);font-style:italic}
+.ln .p{color:var(--prompt)}
+.ln .k{color:var(--kw);font-weight:600}
+.ln.flash{background:#3ddc8426}
+.reading .ed .gut,.reading .ed .ta{display:none}
+.reading .ed .rd{display:block}
+.hint{font-size:13px;color:var(--cmt);margin-left:auto}
+.nopage{flex:1;display:grid;place-items:center;color:var(--mute);padding:24px;text-align:center}
+</style>
+  <section class="console" id="con" aria-label="Script">
+    <div class="cbar"><i></i><i></i><i></i><span class="mono" id="cname">script.txt</span><span class="hint" id="hint">Tab = 2 boşluk</span></div>
+    <div class="ed">
+      <pre class="gut" id="gut" aria-hidden="true">1</pre>
+      <textarea class="ta" id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Script içeriği" placeholder="! Komutlarını buraya yaz&#10;enable&#10;configure terminal"></textarea>
+      <div class="rd" id="rd"></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<style>
+.dlg{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.dlg.open{display:flex}
+.card{background:var(--panel);border-radius:14px;max-width:460px;width:100%;padding:20px;display:grid;gap:12px;box-shadow:0 20px 60px -20px #000a}
+.card h2{margin:0;font-size:20px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.card .acts{display:grid;gap:8px}
+.card .acts .btn{justify-content:flex-start}
+.card .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.card code{font-size:13px;background:var(--bg);padding:2px 6px;border-radius:4px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;font-size:15px;display:flex;gap:12px;align-items:center;transition:transform .2s;z-index:30;max-width:calc(100vw - 24px)}
+.toast.show{transform:translate(-50%,0)}
+.toast button{background:transparent;border:0;color:var(--prompt);font-weight:600;min-height:32px}
+@media(max-width:760px){
+  .top{padding:8px 12px;flex-wrap:nowrap}.top .btn{padding:0 11px}.top .lbl{display:none}.brand small{display:none}.sync span{display:none}
+  .app{display:block;height:auto;min-height:calc(100dvh - 62px)}
+  .side{border-right:0;min-height:calc(100dvh - 62px)}
+  .main{display:none;height:calc(100dvh - 62px)}
+  .app.page .side{display:none}.app.page .main{display:flex}
+  .back{display:inline-flex}
+  .bar .btn{padding:0 10px;font-size:14px}
+  .hint{display:none}
+  .ed{font-size:13.5px}
+}
+</style>
+<div class="dlg" id="dlgShare" role="dialog" aria-modal="true" aria-labelledby="shH">
+  <div class="card">
+    <h2 id="shH">Sayfayı paylaş</h2>
+    <p id="shP">TXT dosyasını indir, sonra Dosyalar uygulamasından Bluetooth, WhatsApp veya e-postayla gönder.</p>
+    <div class="acts">
+      <button class="btn" id="sNative">Telefonun paylaşım menüsünü aç</button>
+      <button class="btn" id="sTxt">TXT dosyası olarak indir</button>
+      <a class="btn" id="sMail" href="#">E-posta uygulamasında aç</a>
+      <button class="btn" id="sCopy">Metni kopyala (mesaja yapıştırmak için)</button>
+    </div>
+    <div class="row"><button class="btn ghost" data-close>Kapat</button></div>
+  </div>
+</div>
+<div class="dlg" id="dlgDel" role="dialog" aria-modal="true" aria-labelledby="dH">
+  <div class="card">
+    <h2 id="dH">Sayfa silinsin mi?</h2>
+    <p id="dP"></p>
+    <div class="row"><button class="btn ghost" data-close>Vazgeç</button><button class="btn pri" id="dOk" style="background:var(--danger);border-color:var(--danger)">Sil</button></div>
+  </div>
+</div>
+<div class="dlg" id="dlgImp" role="dialog" aria-modal="true" aria-labelledby="iH">
+  <div class="card">
+    <h2 id="iH">TXT içe aktarma</h2>
+    <p>Bir veya birden fazla <code>.txt</code> dosyası seç. Her dosya yeni bir sayfa olur. Bu defterden dışa aktarılmış toplu dosyalardaki <code>### SAYFA:</code> başlıkları ayrı sayfalara bölünür.</p>
+    <div class="row"><button class="btn ghost" data-close>Vazgeç</button><button class="btn pri" id="iPick">Dosya seç</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tAct" hidden>Geri al</button></div>
+
+<script>
+{
+const TOPICS=["Temel yapılandırma","Switching / VLAN","Routing","Güvenlik","Servisler (DHCP, NAT)","WAN / IPv6","Linux / Terminal","Diğer"];
+const $=s=>document.getElementById(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS="ccnaScriptDefteri.v1";
+let S={pages:{},seeded:false,cur:null};
+let filter="Tümü",query="",mode="edit";
+let db=null,col=null,uid=null,dl=null,cloud=false;
+const inClaude=typeof window.claude==="object"&&typeof window.claude.use==="function";
+
+/* ---------- örnek sayfalar ---------- */
+const SAMPLES=[
+["Switch temel yapılandırma","Temel yapılandırma",`! Örnek sayfa: düzenleyebilir veya silebilirsin
+enable
+configure terminal
+hostname SW1
+no ip domain-lookup
+enable secret cisco123
+banner motd # Yetkisiz erisim yasaktir #
+line console 0
+ password console123
+ login
+ logging synchronous
+ exit
+line vty 0 15
+ password vty123
+ login
+ exit
+service password-encryption
+interface vlan 1
+ ip address 192.168.1.2 255.255.255.0
+ no shutdown
+ exit
+ip default-gateway 192.168.1.1
+end
+copy running-config startup-config`],
+["VLAN ve trunk","Switching / VLAN",`! Örnek sayfa
+SW1# configure terminal
+SW1(config)# vlan 10
+SW1(config-vlan)# name SATIS
+SW1(config-vlan)# vlan 20
+SW1(config-vlan)# name MUHASEBE
+SW1(config-vlan)# exit
+SW1(config)# interface range fa0/1 - 10
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 10
+SW1(config-if-range)# exit
+SW1(config)# interface g0/1
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# switchport trunk allowed vlan 10,20
+SW1(config-if)# end
+! Kontrol
+SW1# show vlan brief
+SW1# show interfaces trunk`],
+["OSPF tek alan","Routing",`! Örnek sayfa
+R1(config)# router ospf 1
+R1(config-router)# router-id 1.1.1.1
+R1(config-router)# network 192.168.10.0 0.0.0.255 area 0
+R1(config-router)# network 10.0.0.0 0.0.0.3 area 0
+R1(config-router)# passive-interface g0/0
+R1(config-router)# end
+R1# show ip ospf neighbor
+R1# show ip route ospf`],
+["SSH erişimi","Güvenlik",`! Örnek sayfa
+R1(config)# ip domain-name lab.local
+R1(config)# username admin secret Admin123
+R1(config)# crypto key generate rsa general-keys modulus 2048
+R1(config)# ip ssh version 2
+R1(config)# line vty 0 4
+R1(config-line)# transport input ssh
+R1(config-line)# login local
+R1(config-line)# end
+R1# show ip ssh`],
+["Linux ağ komutları","Linux / Terminal",`# Örnek sayfa
+$ ip a
+$ ip route
+$ ping -c 4 192.168.1.1
+$ traceroute 8.8.8.8
+$ nslookup cisco.com
+$ ss -tulpn
+$ ssh admin@192.168.1.1`]];
+
+/* ---------- depolama ---------- */
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({pages:S.pages,seeded:S.seeded,cur:S.cur}))}catch(e){}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||"null");if(d&&d.pages){S.pages=d.pages;S.seeded=!!d.seeded;S.cur=d.cur||null}}catch(e){}}
+const newId=()=>"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function mkPage(title,topic,content){const id=newId();S.pages[id]={id,title,topic:TOPICS.includes(topic)?topic:"Diğer",content:content||"",updated:Date.now(),synced:false};return id}
+function seed(){if(S.seeded)return;SAMPLES.forEach(([t,k,c])=>{const id=mkPage(t,k,c);push(id)});S.seeded=true;saveLocal();if(cloud)writeMeta()}
+
+const chains={},timers={};
+function push(id){if(!cloud)return;clearTimeout(timers[id]);timers[id]=setTimeout(()=>doPush(id),700)}
+function doPush(id){const p=S.pages[id];chains[id]=(chains[id]||Promise.resolve()).then(async()=>{
+  const ref=col.doc(id);
+  try{ if(!S.pages[id]){await ref.delete();return}
+    await ref.set({kind:"page",title:p.title,topic:p.topic,content:p.content,updated:p.updated});
+    if(S.pages[id]){S.pages[id].synced=true;saveLocal()}
+  }catch(e){ if(e&&e.code==="quota_exceeded")toast("Bulut kotası doldu; bazı sayfaları sil veya TXT olarak yedekle.");
+    else if(e&&e.code==="invalid_argument"){setSync("warn","Bulut salt okunur; bu cihaza kaydediliyor")} }
+})}
+function writeMeta(){col.doc("meta").set({kind:"meta",seeded:true}).catch(()=>{})}
+
+/* ---------- render ---------- */
+const pagesArr=()=>Object.values(S.pages).sort((a,b)=>a.title.localeCompare(b.title,"tr"));
+function renderChips(){const used=new Set(Object.values(S.pages).map(p=>p.topic));
+  $("chips").innerHTML=["Tümü",...TOPICS.filter(t=>used.has(t))].map(t=>`<button class="chip" aria-pressed="${t===filter}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}
+function renderList(){renderChips();const q=query.toLocaleLowerCase("tr");
+  const items=pagesArr().filter(p=>(filter==="Tümü"||p.topic===filter)&&(!q||(p.title+" "+p.content).toLocaleLowerCase("tr").includes(q)));
+  if(!items.length){$("list").innerHTML=`<li class="empty">${Object.keys(S.pages).length?"Aramana uyan sayfa yok.":"Henüz sayfa yok. Yeni sayfa aç veya TXT içe aktar."}</li>`;return}
+  let html="",last=null;
+  for(const t of TOPICS){const g=items.filter(p=>p.topic===t);if(!g.length)continue;
+    if(filter==="Tümü")html+=`<li class="group">${esc(t)}</li>`;
+    html+=g.map(p=>`<li><button data-id="${esc(p.id)}" aria-current="${p.id===S.cur}"><b>${esc(p.title||"Başlıksız")}</b><span>${p.content.split("\n").filter(l=>l.trim()).length} satır · ${esc(fmt(p.updated))}</span></button></li>`).join("")}
+  $("list").innerHTML=html}
+function fmt(t){const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}):d.toLocaleDateString("tr-TR",{day:"numeric",month:"short"})}
+function renderPage(){const p=S.pages[S.cur];const has=!!p;
+  ["title","topic","ta","bCopy","bCopyCmd","bTxt","bShare","bDel","mEdit","mRead"].forEach(i=>$(i).disabled=!has);
+  if(!has){$("title").value="";$("ta").value="";$("meta").textContent="";$("cname").textContent="sayfa seçilmedi";gut();return}
+  if(document.activeElement!==$("title"))$("title").value=p.title;
+  $("topic").value=p.topic;
+  if(document.activeElement!==$("ta")&&$("ta").value!==p.content)$("ta").value=p.content;
+  $("cname").textContent=fname(p);$("meta").textContent="Son değişiklik "+fmt(p.updated);
+  gut();if(mode==="read")renderRead()}
+function gut(){const n=$("ta").value.split("\n").length;let s="";for(let i=1;i<=n;i++)s+=i+"\n";$("gut").textContent=s;$("gut").scrollTop=$("ta").scrollTop}
+const isCmt=l=>/^\s*(!|#\s|#$|\/\/)/.test(l);
+function renderRead(){const p=S.pages[S.cur];if(!p)return;
+  $("rd").innerHTML=p.content.split("\n").map((l,i)=>{
+    if(isCmt(l))return `<div class="ln c" data-i="${i}"><span class="n">${i+1}</span><span>${esc(l)||" "}</span></div>`;
+    const m=l.match(/^(\s*[\w.-]+(?:\([\w-]+\))?[#>$]\s?|\s*\$\s)(.*)$/);let pre="",rest=l;if(m){pre=m[1];rest=m[2]}
+    const w=rest.match(/^(\s*)(\S+)(.*)$/);const body=w?`${esc(w[1])}<span class="k">${esc(w[2])}</span>${esc(w[3])}`:esc(rest);
+    return `<div class="ln" data-i="${i}"><span class="n">${i+1}</span><span>${pre?`<span class="p">${esc(pre)}</span>`:""}${body||" "}</span></div>`}).join("")}
+function render(){renderList();renderPage()}
+
+/* ---------- metin dönüşümleri ---------- */
+const safe=s=>(s||"sayfa").replace(/[^\p{L}\p{N} ._-]/gu,"").trim().replace(/\s+/g," ")||"sayfa";
+const fname=p=>safe(p.title)+".txt";
+const toTxt=p=>`### SAYFA: ${p.title}\n### KONU: ${p.topic}\n### TARIH: ${new Date(p.updated).toLocaleDateString("tr-TR")}\n${p.content}\n`;
+function cmdsOnly(t){return t.split("\n").filter(l=>l.trim()&&!isCmt(l)).map(l=>l.replace(/^\s*[\w.-]+(?:\([\w-]+\))?[#>]\s?/,"").replace(/^\s*\$\s/,"")).join("\n")}
+function parseTxt(text,fileName){text=text.replace(/\r\n?/g,"\n").replace(/^﻿/,"");
+  if(!/^### SAYFA:/m.test(text))return[{title:fileName.replace(/\.txt$/i,""),topic:"Diğer",content:text.replace(/\n+$/,"")}];
+  return text.split(/^(?=### SAYFA:)/m).filter(b=>b.startsWith("### SAYFA:")).map(b=>{const L=b.split("\n");
+    const title=L.shift().replace("### SAYFA:","").trim();let topic="Diğer";
+    while(L.length&&/^### (KONU|TARIH):/.test(L[0])){const h=L.shift();if(h.startsWith("### KONU:"))topic=h.replace("### KONU:","").trim()}
+    return{title:title||"İçe aktarılan",topic,content:L.join("\n").replace(/\n+$/,"")}})}
+
+/* ---------- dosya / paylaşım ---------- */
+async function saveFile(name,text){
+  if(dl){try{await dl.save({filename:name,data:text});return true}catch(e){try{await dl.save({filename:name,data:new Blob([text],{type:"text/plain"})});return true}catch(e2){if(e2&&e2.code!=="cancelled")toast("İndirme yapılamadı; metni kopyalayabilirsin.");return false}}}
+  if(inClaude){toast("Bu görünümde indirme kapalı; Kopyala'yı kullan.");return false}
+  try{const u=URL.createObjectURL(new Blob(["﻿"+text],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){toast("İndirme yapılamadı.");return false}}
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||"Kopyalandı")}catch(e){const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();try{document.execCommand("copy");toast(msg||"Kopyalandı")}catch(e2){toast("Kopyalanamadı")}x.remove()}}
+function canNativeShare(){try{return!inClaude&&!!navigator.canShare&&navigator.canShare({files:[new File(["x"],"a.txt",{type:"text/plain"})]})}catch(e){return false}}
+function openShare(){const p=S.pages[S.cur];if(!p)return;const body=toTxt(p);
+  $("sNative").hidden=!canNativeShare();
+  $("shP").textContent=canNativeShare()?"Paylaşım menüsünden Bluetooth, e-posta, WhatsApp veya Drive'ı seç.":"TXT dosyasını indir; sonra telefonda Dosyalar uygulamasından ya da bilgisayarda klasörden Bluetooth veya e-postayla gönder.";
+  const short=body.length>1800?body.slice(0,1800)+"\n... (devamı ekteki TXT dosyasında)":body;
+  $("sMail").href="mailto:?subject="+encodeURIComponent("Script: "+p.title)+"&body="+encodeURIComponent(short);
+  open("dlgShare")}
+const open=id=>{$(id).classList.add("open");const f=$(id).querySelector("button");f&&f.focus()};
+const close=id=>$(id).classList.remove("open");
+document.querySelectorAll(".dlg").forEach(d=>{d.addEventListener("click",e=>{if(e.target===d||e.target.closest("[data-close]"))close(d.id)})});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".dlg.open").forEach(d=>close(d.id))});
+
+let tT=null,undoFn=null;
+function toast(m,undo){$("tMsg").textContent=m;undoFn=undo||null;$("tAct").hidden=!undo;$("toast").classList.add("show");clearTimeout(tT);tT=setTimeout(()=>$("toast").classList.remove("show"),undo?6000:2200)}
+$("tAct").onclick=()=>{undoFn&&undoFn();undoFn=null;$("toast").classList.remove("show")};
+function setSync(cls,txt){$("sync").className="sync "+cls;$("sync").querySelector("span").textContent=txt;$("sync").title=txt}
+
+/* ---------- olaylar ---------- */
+$("topic").innerHTML=TOPICS.map(t=>`<option>${esc(t)}</option>`).join("");
+function select(id){S.cur=id;saveLocal();render();$("app").classList.add("page")}
+$("list").onclick=e=>{const b=e.target.closest("button[data-id]");if(b)select(b.dataset.id)};
+$("chips").onclick=e=>{const b=e.target.closest("button[data-t]");if(b){filter=b.dataset.t;renderList()}};
+$("q").oninput=e=>{query=e.target.value;renderList()};
+$("bBack").onclick=()=>{$("app").classList.remove("page");renderList()};
+$("bNew").onclick=()=>{const id=mkPage("Yeni sayfa",filter!=="Tümü"?filter:"Diğer","");push(id);saveLocal();setMode("edit");select(id);$("title").select()};
+function touch(){const p=S.pages[S.cur];p.updated=Date.now();p.synced=false;saveLocal();push(p.id);$("meta").textContent="Son değişiklik "+fmt(p.updated)}
+$("title").oninput=e=>{const p=S.pages[S.cur];if(!p)return;p.title=e.target.value;$("cname").textContent=fname(p);touch();renderList()};
+$("topic").onchange=e=>{const p=S.pages[S.cur];if(!p)return;p.topic=e.target.value;touch();renderList()};
+$("ta").oninput=()=>{const p=S.pages[S.cur];if(!p)return;p.content=$("ta").value;gut();touch();clearTimeout(timers.list);timers.list=setTimeout(renderList,600)};
+$("ta").onscroll=()=>{$("gut").scrollTop=$("ta").scrollTop};
+$("ta").onkeydown=e=>{if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();document.execCommand("insertText",false,"  ")||$("ta").setRangeText("  ",$("ta").selectionStart,$("ta").selectionEnd,"end");$("ta").dispatchEvent(new Event("input"))}};
+function setMode(m){mode=m;$("mEdit").setAttribute("aria-pressed",m==="edit");$("mRead").setAttribute("aria-pressed",m==="read");$("main").classList.toggle("reading",m==="read");$("hint").textContent=m==="read"?"Satıra dokun: tek komutu kopyala":"Tab = 2 boşluk";if(m==="read")renderRead()}
+$("mEdit").onclick=()=>setMode("edit");$("mRead").onclick=()=>setMode("read");
+$("rd").onclick=e=>{const l=e.target.closest(".ln");if(!l)return;const p=S.pages[S.cur];const t=p.content.split("\n")[+l.dataset.i]||"";
+  copy(isCmt(t)?t:cmdsOnly(t)||t,"Satır kopyalandı");l.classList.add("flash");setTimeout(()=>l.classList.remove("flash"),500)};
+$("bCopy").onclick=()=>copy(S.pages[S.cur].content,"Sayfa kopyalandı");
+$("bCopyCmd").onclick=()=>copy(cmdsOnly(S.pages[S.cur].content),"Komutlar kopyalandı; cihaza yapıştırabilirsin");
+$("bTxt").onclick=()=>{const p=S.pages[S.cur];saveFile(fname(p),toTxt(p))};
+$("bShare").onclick=openShare;
+$("sTxt").onclick=()=>{const p=S.pages[S.cur];saveFile(fname(p),toTxt(p))};
+$("sCopy").onclick=()=>copy(toTxt(S.pages[S.cur]),"Metin kopyalandı");
+$("sNative").onclick=async()=>{const p=S.pages[S.cur];try{await navigator.share({title:p.title,files:[new File(["﻿"+toTxt(p)],fname(p),{type:"text/plain"})]})}catch(e){}};
+$("bDel").onclick=()=>{const p=S.pages[S.cur];$("dP").textContent=`"${p.title}" sayfası silinecek. Hemen ardından Geri al ile kurtarabilirsin.`;open("dlgDel")};
+$("dOk").onclick=()=>{const p=S.pages[S.cur];close("dlgDel");const copyP={...p};delete S.pages[p.id];push(p.id);S.cur=null;saveLocal();$("app").classList.remove("page");render();
+  toast("Sayfa silindi",()=>{S.pages[copyP.id]={...copyP,updated:Date.now(),synced:false};push(copyP.id);select(copyP.id)})};
+$("bImport").onclick=()=>open("dlgImp");
+$("iPick").onclick=()=>{close("dlgImp");$("file").click()};
+async function importFiles(files){let n=0,last=null;for(const f of files){const txt=await f.text();
+  for(const pg of parseTxt(txt,f.name)){let t=pg.title;const titles=new Set(Object.values(S.pages).map(p=>p.title));if(titles.has(t)){let i=2;while(titles.has(`${pg.title} (${i})`))i++;t=`${pg.title} (${i})`}
+    last=mkPage(t,pg.topic,pg.content);push(last);n++}}
+  saveLocal();if(last)select(last);toast(n+" sayfa içe aktarıldı")}
+$("file").onchange=async e=>{await importFiles([...e.target.files]);e.target.value=""};
+$("bExportAll").onclick=()=>{const ps=pagesArr();if(!ps.length){toast("Dışa aktarılacak sayfa yok");return}
+  saveFile("Script Defteri "+new Date().toLocaleDateString("tr-TR").replace(/\./g,"-")+".txt",ps.map(toTxt).join("\n"))};
+/* sürükle bırak ile içe aktarma */
+document.addEventListener("dragover",e=>e.preventDefault());
+document.addEventListener("drop",e=>{e.preventDefault();const fs=[...e.dataTransfer.files].filter(f=>/\.txt$/i.test(f.name)||f.type==="text/plain");if(fs.length)importFiles(fs)});
+
+/* ---------- başlat ---------- */
+loadLocal();
+if(S.cur&&!S.pages[S.cur])S.cur=null;
+if(!S.cur&&window.innerWidth>760){const f=pagesArr()[0];if(f)S.cur=f.id}
+render();
+
+async function connect(){
+  if(!inClaude){seed();if(!S.cur){const f=pagesArr()[0];if(f)S.cur=f.id}render();setSync("ok","Bu cihazda kayıtlı (çevrimdışı)");return}
+  setSync("","Bağlanıyor");
+  claude.use("downloads").then(d=>{dl=d}).catch(()=>{});
+  const fallback=()=>{seed();if(!S.cur&&window.innerWidth>760){const f=pagesArr()[0];if(f)S.cur=f.id}render();setSync("warn","Yalnız bu cihazda kayıtlı")};
+  try{
+    const [d,u]=await Promise.all([claude.use("db"),claude.use("user")]);
+    uid=u?await u.id():null;
+    if(!d||!uid){fallback();return}
+    db=d;col=db.collection("data/users/"+uid);
+  }catch(e){fallback();return}
+  let first=true;const to=setTimeout(()=>{if(first){setSync("warn","Bulut yanıt vermiyor; bu cihazda kayıtlı");if(!Object.keys(S.pages).length)render()}},10000);
+  col.onSnapshot(snap=>{
+    if(snap.metadata.fromCache&&first)return;
+    const remote={};let meta=false;
+    snap.docs.forEach(d=>{const x=d.data();if(!x)return;if(d.id==="meta"){meta=!!x.seeded;return}if(x.kind==="page")remote[d.id]=x});
+    if(first){first=false;clearTimeout(to);cloud=true;setSync("ok","Bulutta senkron: tüm cihazlarında aynı");
+      for(const id in S.pages){if(!remote[id]&&S.pages[id].synced)delete S.pages[id]}
+      for(const id in S.pages){if(!remote[id]||S.pages[id].updated>remote[id].updated)push(id)}
+      if(meta)S.seeded=true;
+      if(!Object.keys(remote).length&&!Object.keys(S.pages).length&&!meta){S.seeded=false;seed()}
+      else if(!meta&&S.seeded)writeMeta();
+    }
+    for(const id in remote){const r=remote[id],l=S.pages[id];
+      if(!l||r.updated>l.updated){ if(l&&timers[id]&&l.updated>=r.updated)continue;
+        S.pages[id]={id,title:String(r.title||""),topic:TOPICS.includes(r.topic)?r.topic:"Diğer",content:String(r.content||""),updated:+r.updated||Date.now(),synced:true}}}
+    snap.docChanges().forEach(c=>{if(c.type==="removed"&&c.doc.id!=="meta"&&S.pages[c.doc.id]&&S.pages[c.doc.id].synced)delete S.pages[c.doc.id]});
+    if(S.cur&&!S.pages[S.cur])S.cur=null;
+    if(!S.cur&&window.innerWidth>760){const f=pagesArr()[0];if(f)S.cur=f.id}
+    saveLocal();render();
+  },err=>{clearTimeout(to);cloud=false;setSync("warn","Bulut bağlantısı kesildi; bu cihazda kayıtlı");if(first)fallback()});
+}
+setTimeout(connect,0);
+if(!inClaude&&"serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+}
+</script>
+</body>
+</html>
